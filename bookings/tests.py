@@ -2,11 +2,14 @@ from datetime import date
 
 from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
+from rest_framework import serializers
 
 from itineraries.models import Itinerary
 from bookings.models import Booking, Accommodation, Activity
 from destinations.models import Destination
 from django.core.exceptions import ValidationError
+from bookings.serializers import BookingSerializer
+from django.test import SimpleTestCase
 
 
 User = get_user_model()
@@ -828,3 +831,46 @@ class BookingModelValidationTests(APITestCase):
 
         with self.assertRaises(ValidationError):
             booking.full_clean()
+
+class BookingSerializerValidationTests(SimpleTestCase):
+
+    def setUp(self):
+        self.serializer = BookingSerializer()
+
+    def test_serializer_rejects_booking_without_accommodation_or_activity(self):
+        data = {
+            'accommodation': None,
+            'activity': None
+        }
+
+        with self.assertRaises(serializers.ValidationError):
+            self.serializer.validate(data)
+
+    def test_serializer_accepts_accommodation_only(self):
+        data = {
+            'accommodation': object(),
+            'activity': None
+        }
+
+        validated_data = self.serializer.validate(data)
+
+        self.assertEqual(validated_data, data)
+
+    def test_serializer_accepts_activity_only(self):
+        data = {
+            'accommodation': None,
+            'activity': object()
+        }
+
+        validated_data = self.serializer.validate(data)
+
+        self.assertEqual(validated_data, data)
+
+    def test_serializer_rejects_both_accommodation_and_activity(self):
+        data = {
+            'accommodation': object(),
+            'activity': object()
+        }
+
+        with self.assertRaises(serializers.ValidationError):
+            self.serializer.validate(data)
