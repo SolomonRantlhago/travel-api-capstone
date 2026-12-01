@@ -908,3 +908,79 @@ class BudgetExpenseModelValidationTests(APITestCase):
         expense = self.create_expense('100.00')
 
         expense.full_clean()
+        
+class BudgetReadOnlyFilteringTests(APITestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='filteruser',
+            email='filteruser@example.com',
+            password='TestPassword123!'
+        )
+
+        self.itinerary_1 = Itinerary.objects.create(
+            title='Cape Town Trip',
+            description='A trip to Cape Town.',
+            owner=self.user,
+            start_date=date(2026, 12, 1),
+            end_date=date(2026, 12, 7),
+            status='planned',
+            is_public=False
+        )
+
+        self.itinerary_2 = Itinerary.objects.create(
+            title='Durban Trip',
+            description='A trip to Durban.',
+            owner=self.user,
+            start_date=date(2027, 1, 1),
+            end_date=date(2027, 1, 7),
+            status='planned',
+            is_public=False
+        )
+
+        self.budget_1 = Budget.objects.create(
+            itinerary=self.itinerary_1,
+            owner=self.user,
+            total_limit='10000.00',
+            currency='ZAR'
+        )
+
+        self.budget_2 = Budget.objects.create(
+            itinerary=self.itinerary_2,
+            owner=self.user,
+            total_limit='5000.00',
+            currency='USD'
+        )
+
+        self.client.force_authenticate(user=self.user)
+
+        self.url = '/api/v1/budgets/read-only/'
+
+    def test_filter_budgets_by_currency(self):
+        response = self.client.get(
+            self.url,
+            {'currency': 'ZAR'}
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        results = response.data.get('results', response.data)
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]['currency'], 'ZAR')
+
+    def test_filter_budgets_by_itinerary(self):
+        response = self.client.get(
+            self.url,
+            {'itinerary': self.itinerary_1.id}
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        results = response.data.get('results', response.data)
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(
+            results[0]['itinerary'],
+            self.itinerary_1.id
+        )

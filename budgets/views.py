@@ -1,4 +1,5 @@
 from rest_framework import generics, permissions, viewsets
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema, inline_serializer
@@ -92,6 +93,9 @@ class BudgetReadOnlyViewSet(viewsets.ReadOnlyModelViewSet):
     """
     serializer_class = BudgetSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ['currency', 'itinerary']
 
     def get_queryset(self):
         if getattr(self, 'swagger_fake_view', False):
