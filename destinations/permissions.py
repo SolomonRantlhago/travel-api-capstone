@@ -4,7 +4,7 @@ from rest_framework import permissions
 class IsAdminOrReadOnly(permissions.BasePermission):
     """
     Anyone can read (GET/HEAD/OPTIONS).
-    Only staff or superuser accounts can create, update, or delete.
+    Only staff, superusers or users with the admin role can create, update, or delete.
     """
 
     def has_permission(self, request, view):

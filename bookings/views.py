@@ -6,6 +6,7 @@ from rest_framework.decorators import action, api_view, permission_classes
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers as drf_serializers
 from rest_framework.response import Response
+from destinations.permissions import IsAdminOrReadOnly
 
 from .models import Booking, Accommodation, Activity, ActivityLog
 from .serializers import (
@@ -49,7 +50,7 @@ class AccommodationViewSet(viewsets.ModelViewSet):
     """
     queryset = Accommodation.objects.select_related('destination').all()
     serializer_class = AccommodationSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
     filter_backends = [
         DjangoFilterBackend,
         filters.SearchFilter,
@@ -66,7 +67,7 @@ class ActivityViewSet(viewsets.ModelViewSet):
     """
     queryset = Activity.objects.select_related('destination').all()
     serializer_class = ActivitySerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAdminOrReadOnly]
     filter_backends = [
         DjangoFilterBackend,
         filters.SearchFilter,
