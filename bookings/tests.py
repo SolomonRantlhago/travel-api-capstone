@@ -18,7 +18,6 @@ User = get_user_model()
 class BookingObjectPermissionTests(APITestCase):
 
     def setUp(self):
-        from destinations.models import Destination
     
         self.user = User.objects.create_user(
             username='bookinguser',
@@ -235,7 +234,6 @@ class BookingConfirmPermissionTests(APITestCase):
 class BookingFunctionalityTests(APITestCase):
 
     def setUp(self):
-        from destinations.models import Destination
 
         self.user = User.objects.create_user(
             username='bookinguser',
@@ -635,8 +633,6 @@ class AccommodationActivityAPITests(APITestCase):
     """Cover Accommodation / Activity endpoints and model helpers."""
 
     def setUp(self):
-        from destinations.models import Destination
-        from bookings.models import Accommodation, Activity
 
         self.user = User.objects.create_user(
             username='acc_user', email='acc@test.com', password='pass12345'
