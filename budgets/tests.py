@@ -7,6 +7,7 @@ from rest_framework.test import APITestCase, APIRequestFactory
 from itineraries.models import Itinerary
 from .models import Budget, BudgetExpense
 from .permissions import IsBudgetExpenseOwnerOrAdmin
+from django.core.exceptions import ValidationError
 
 
 User = get_user_model()
@@ -855,3 +856,55 @@ class BudgetSerializerEdgeCaseTests(APITestCase):
             f'/api/v1/budgets/{self.budget.id}/expenses/'
         )
         self.assertEqual(response.status_code, 200)
+
+class BudgetExpenseModelValidationTests(APITestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='expensevalidation',
+            email='expensevalidation@test.com',
+            password='testpass123'
+        )
+
+        self.itinerary = Itinerary.objects.create(
+            title='Expense Validation Trip',
+            description='Testing expense validation.',
+            owner=self.user,
+            start_date=date(2026, 12, 1),
+            end_date=date(2026, 12, 7),
+            status='planned',
+            is_public=False
+        )
+
+        self.budget = Budget.objects.create(
+            itinerary=self.itinerary,
+            owner=self.user,
+            total_limit='5000.00',
+            currency='ZAR'
+        )
+
+    def create_expense(self, amount):
+        return BudgetExpense(
+            budget=self.budget,
+            category='food',
+            description='Lunch',
+            amount=amount,
+            date=date(2026, 12, 2)
+        )
+
+    def test_expense_rejects_negative_amount(self):
+        expense = self.create_expense('-100.00')
+
+        with self.assertRaises(ValidationError):
+            expense.full_clean()
+
+    def test_expense_rejects_zero_amount(self):
+        expense = self.create_expense('0.00')
+
+        with self.assertRaises(ValidationError):
+            expense.full_clean()
+
+    def test_expense_accepts_positive_amount(self):
+        expense = self.create_expense('100.00')
+
+        expense.full_clean()
