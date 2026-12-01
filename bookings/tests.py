@@ -4,7 +4,9 @@ from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 
 from itineraries.models import Itinerary
-from bookings.models import Booking
+from bookings.models import Booking, Accommodation, Activity
+from destinations.models import Destination
+from django.core.exceptions import ValidationError
 
 
 User = get_user_model()
@@ -749,3 +751,80 @@ class ActivityLogAPITests(APITestCase):
             r.get('username') == 'log_user' or r.get('user') for r in results
         ))
         self.assertEqual(len(results), 1)
+
+class BookingModelValidationTests(APITestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='validation_user',
+            email='validation@test.com',
+            password='testpass123'
+        )
+
+        self.destination = Destination.objects.create(
+            name='Cape Town',
+            country='South Africa',
+            description='Coastal city',
+            category='city',
+            price_range='moderate'
+        )
+
+        self.itinerary = Itinerary.objects.create(
+            owner=self.user,
+            title='Validation Trip',
+            description='Testing booking validation.',
+            start_date=date.today(),
+            end_date=date.today()
+        )
+
+        self.accommodation = Accommodation.objects.create(
+            name='Waterfront Hotel',
+            destination=self.destination,
+            price_per_night='120.00'
+        )
+
+        self.activity = Activity.objects.create(
+            name='Table Mountain Hike',
+            destination=self.destination,
+            price='50.00'
+        )
+
+    def create_booking(self, **kwargs):
+        booking = Booking(
+            booked_by=self.user,
+            itinerary=self.itinerary,
+            reference_number='TEST-001',
+            cost='100.00',
+            booking_date=date.today(),
+            **kwargs
+        )
+        return booking
+
+    def test_booking_requires_accommodation_or_activity(self):
+        booking = self.create_booking()
+
+        with self.assertRaises(ValidationError):
+            booking.full_clean()
+
+    def test_booking_can_have_accommodation_only(self):
+        booking = self.create_booking(
+            accommodation=self.accommodation
+        )
+
+        booking.full_clean()
+
+    def test_booking_can_have_activity_only(self):
+        booking = self.create_booking(
+            activity=self.activity
+        )
+
+        booking.full_clean()
+
+    def test_booking_cannot_have_both_accommodation_and_activity(self):
+        booking = self.create_booking(
+            accommodation=self.accommodation,
+            activity=self.activity
+        )
+
+        with self.assertRaises(ValidationError):
+            booking.full_clean()
