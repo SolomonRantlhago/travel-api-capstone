@@ -53,7 +53,7 @@ class BudgetListCreateView(generics.ListCreateAPIView):
         ).order_by('-created_at')
 
         # Admin users can view budgets belonging to all users.
-        if user.is_staff or user.is_superuser:
+        if user.is_site_admin:
             return base.all()
 
         return base.filter(owner=user)
@@ -109,7 +109,7 @@ class BudgetReadOnlyViewSet(viewsets.ReadOnlyModelViewSet):
             'expenses'
         ).order_by('-created_at')
 
-        if user.is_staff or user.is_superuser:
+        if user.is_site_admin:
             return base.all()
 
         return base.filter(owner=user)
@@ -152,7 +152,7 @@ class BudgetExpenseListCreateView(generics.ListCreateAPIView):
             budget_limit=F('budget__total_limit')
         )
 
-        if user.is_staff or user.is_superuser:
+        if user.is_site_admin:
             return expenses.filter(
                 budget=budget
             ).order_by(
@@ -176,8 +176,7 @@ class BudgetExpenseListCreateView(generics.ListCreateAPIView):
 
         if not (
             budget.owner == user
-            or user.is_staff
-            or user.is_superuser
+            or user.is_site_admin
         ):
             raise PermissionDenied(
                 "You do not own this budget."
@@ -233,8 +232,7 @@ def budget_summary(request, pk):
 
     if not (
         budget.owner == request.user
-        or request.user.is_staff
-        or request.user.is_superuser
+        or request.user.is_site_admin
     ):
         return Response(
             {"detail": "You do not have permission to view this budget."},

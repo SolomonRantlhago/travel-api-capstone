@@ -2,6 +2,7 @@ from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from itineraries.models import Itinerary
+from decimal import Decimal
 
 
 class Budget(models.Model):
@@ -64,7 +65,7 @@ class BudgetExpense(models.Model):
     amount = models.DecimalField(
         max_digits=10,
         decimal_places=2,
-        validators=[MinValueValidator(0.01)]
+        validators=[MinValueValidator(Decimal('0.01'))]
     )
     date = models.DateField()
     created_at = models.DateTimeField(auto_now_add=True)

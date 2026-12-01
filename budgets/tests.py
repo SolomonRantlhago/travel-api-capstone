@@ -153,6 +153,25 @@ class BudgetObjectPermissionTests(APITestCase):
             status.HTTP_204_NO_CONTENT
         )
 
+    def test_role_admin_can_view_other_users_budget(self):
+        role_admin = User.objects.create_user(
+            username='roleadmin',
+            email='roleadmin@example.com',
+            password='TestPassword123!',
+            role='admin',
+            is_staff=False,
+            is_superuser=False
+        )
+
+        self.client.force_authenticate(user=role_admin)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+
 
 class BudgetExpenseObjectPermissionTests(APITestCase):
 
@@ -369,6 +388,51 @@ class BudgetExpenseObjectPermissionTests(APITestCase):
 
         self.assertFalse(result)
 
+    def test_role_admin_can_view_budget_expenses(self):
+        role_admin = User.objects.create_user(
+            username='roleexpenseadmin',
+            email='roleexpenseadmin@example.com',
+            password='TestPassword123!',
+            role='admin',
+            is_staff=False,
+            is_superuser=False
+        )
+
+        self.client.force_authenticate(user=role_admin)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+
+    def test_role_admin_can_create_budget_expense(self):
+        role_admin = User.objects.create_user(
+            username='roleexpenseadmin2',
+            email='roleexpenseadmin2@example.com',
+            password='TestPassword123!',
+            role='admin',
+            is_staff=False,
+            is_superuser=False
+        )
+
+        self.client.force_authenticate(user=role_admin)
+
+        response = self.client.post(
+            self.url,
+            {
+                'category': 'transport',
+                'description': 'Airport transfer',
+                'amount': '300.00',
+                'date': '2026-11-03'
+            }
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_201_CREATED
+        )
 
 class BudgetFunctionalityTests(APITestCase):
 
@@ -704,7 +768,59 @@ class BudgetFunctionalityTests(APITestCase):
             response.data['status'],
             'Over budget'
         )
-
+    def test_role_admin_can_see_all_budgets(self):
+        other_user = User.objects.create_user(
+            username='otherroleadminuser',
+            email='otherroleadmin@example.com',
+            password='TestPassword123!'
+        )
+    
+        other_itinerary = Itinerary.objects.create(
+            title='Durban Trip',
+            description='A trip to Durban.',
+            owner=other_user,
+            start_date=date(2026, 12, 10),
+            end_date=date(2026, 12, 15),
+            status='planned',
+            is_public=False
+        )
+    
+        Budget.objects.create(
+            itinerary=self.itinerary,
+            owner=self.user,
+            total_limit='5000.00',
+            currency='ZAR'
+        )
+    
+        Budget.objects.create(
+            itinerary=other_itinerary,
+            owner=other_user,
+            total_limit='8000.00',
+            currency='ZAR'
+        )
+    
+        role_admin = User.objects.create_user(
+            username='budgetroleadmin',
+            email='budgetroleadmin@example.com',
+            password='TestPassword123!',
+            role='admin',
+            is_staff=False,
+            is_superuser=False
+        )
+    
+        self.client.force_authenticate(user=role_admin)
+    
+        response = self.client.get(self.url)
+    
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+    
+        self.assertEqual(
+            response.data['count'],
+            2
+        )
 
 class BudgetCreationOwnershipTests(APITestCase):
     """A budget may only be attached to an itinerary the user owns."""
@@ -908,7 +1024,7 @@ class BudgetExpenseModelValidationTests(APITestCase):
         expense = self.create_expense('100.00')
 
         expense.full_clean()
-        
+
 class BudgetReadOnlyFilteringTests(APITestCase):
 
     def setUp(self):
