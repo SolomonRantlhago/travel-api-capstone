@@ -657,3 +657,63 @@ class UserModelTests(APITestCase):
         )
 
         self.assertFalse(traveler.is_site_admin)
+
+
+class JWTAuthenticationTests(APITestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='jwtuser',
+            email='jwtuser@test.com',
+            password='StrongPass123!'
+        )
+
+        self.login_url = '/api/v1/accounts/login/'
+        self.refresh_url = '/api/v1/accounts/login/refresh/'
+
+    def test_user_can_obtain_jwt_tokens(self):
+        response = self.client.post(
+            self.login_url,
+            {
+                'username': 'jwtuser',
+                'password': 'StrongPass123!'
+            },
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('access', response.data)
+        self.assertIn('refresh', response.data)
+
+    def test_user_can_refresh_access_token(self):
+        login_response = self.client.post(
+            self.login_url,
+            {
+                'username': 'jwtuser',
+                'password': 'StrongPass123!'
+            },
+            format='json'
+        )
+
+        refresh_token = login_response.data['refresh']
+
+        response = self.client.post(
+            self.refresh_url,
+            {'refresh': refresh_token},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('access', response.data)
+
+    def test_login_fails_with_incorrect_password(self):
+        response = self.client.post(
+            self.login_url,
+            {
+                'username': 'jwtuser',
+                'password': 'WrongPassword123!'
+            },
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 401)
