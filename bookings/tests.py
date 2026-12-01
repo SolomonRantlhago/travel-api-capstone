@@ -18,56 +18,75 @@ User = get_user_model()
 class BookingObjectPermissionTests(APITestCase):
 
     def setUp(self):
-        self.owner = User.objects.create_user(
-            username='owner',
-            email='owner@test.com',
+        from destinations.models import Destination
+    
+        self.user = User.objects.create_user(
+            username='bookinguser',
+            email='bookinguser@test.com',
             password='testpass123'
         )
-
-        self.other_user = User.objects.create_user(
-            username='other',
-            email='other@test.com',
-            password='testpass123'
-        )
-
+    
         self.admin = User.objects.create_user(
-            username='admin',
-            email='admin@test.com',
+            username='adminuser',
+            email='adminuser@test.com',
             password='testpass123',
-            is_staff=True
+            role='admin'
         )
-
+    
+        self.other_user = User.objects.create_user(
+            username='otheruser',
+            email='otheruser@test.com',
+            password='testpass123'
+        )
+    
+        self.destination = Destination.objects.create(
+            name='Cape Town',
+            country='South Africa',
+            description='Coastal city',
+            category='city',
+            price_range='moderate'
+        )
+    
         self.itinerary = Itinerary.objects.create(
-            owner=self.owner,
-            title='Test Itinerary',
-            description='Test itinerary description',
+            owner=self.user,
+            title='Cape Town Trip',
+            description='Trip to Cape Town.',
             start_date=date.today(),
             end_date=date.today()
         )
-
+    
+        self.accommodation = Accommodation.objects.create(
+            name='Cape Town Hotel',
+            destination=self.destination,
+            accommodation_type='hotel',
+            price_per_night='750.00'
+        )
+    
         self.booking = Booking.objects.create(
-            booked_by=self.owner,
+            booked_by=self.user,
             itinerary=self.itinerary,
-            reference_number='BOOK-001',
+            accommodation=self.accommodation,
+            reference_number='BOOK-ADMIN-001',
             status='pending',
-            cost=1000.00,
+            cost=1800.00,
             booking_date=date.today()
         )
-
+    
         self.url = f'/api/v1/bookings/{self.booking.id}/'
-
     def test_owner_can_view_booking(self):
-        self.client.force_authenticate(user=self.owner)
+        self.client.force_authenticate(user=self.user)
 
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 200)
 
     def test_owner_can_update_booking(self):
-        self.client.force_authenticate(user=self.owner)
+        self.client.force_authenticate(user=self.user)
+
+        url = f'/api/v1/bookings/{self.booking.id}/'
 
         response = self.client.patch(
-            self.url,
+            url,
             {'status': 'confirmed'},
             format='json'
         )
@@ -75,7 +94,7 @@ class BookingObjectPermissionTests(APITestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_owner_can_delete_booking(self):
-        self.client.force_authenticate(user=self.owner)
+        self.client.force_authenticate(user=self.user)
 
         response = self.client.delete(self.url)
 
@@ -116,8 +135,10 @@ class BookingObjectPermissionTests(APITestCase):
     def test_admin_can_update_booking(self):
         self.client.force_authenticate(user=self.admin)
 
+        url = f'/api/v1/bookings/{self.booking.id}/'
+
         response = self.client.patch(
-            self.url,
+            url,
             {'status': 'confirmed'},
             format='json'
         )
@@ -130,7 +151,6 @@ class BookingObjectPermissionTests(APITestCase):
         response = self.client.delete(self.url)
 
         self.assertEqual(response.status_code, 204)
-
 
 class BookingConfirmPermissionTests(APITestCase):
 
@@ -215,10 +235,20 @@ class BookingConfirmPermissionTests(APITestCase):
 class BookingFunctionalityTests(APITestCase):
 
     def setUp(self):
+        from destinations.models import Destination
+
         self.user = User.objects.create_user(
             username='bookinguser',
             email='bookinguser@test.com',
             password='testpass123'
+        )
+
+        self.destination = Destination.objects.create(
+            name='Cape Town',
+            country='South Africa',
+            description='Coastal city',
+            category='city',
+            price_range='moderate'
         )
 
         self.itinerary = Itinerary.objects.create(
@@ -227,6 +257,13 @@ class BookingFunctionalityTests(APITestCase):
             description='Trip to Cape Town.',
             start_date=date.today(),
             end_date=date.today()
+        )
+
+        self.accommodation = Accommodation.objects.create(
+            destination=self.destination,
+            name='Cape Town Hotel',
+            description='A hotel in Cape Town.',
+            price_per_night=750
         )
 
         self.url = '/api/v1/bookings/'
@@ -241,7 +278,8 @@ class BookingFunctionalityTests(APITestCase):
                 'reference_number': 'BOOK-002',
                 'status': 'pending',
                 'cost': '1500.00',
-                'booking_date': str(date.today())
+                'booking_date': str(date.today()),
+                'accommodation': self.accommodation.id
             },
             format='json'
         )
@@ -391,6 +429,7 @@ class BookingFunctionalityTests(APITestCase):
         booking = Booking.objects.create(
             booked_by=self.user,
             itinerary=self.itinerary,
+            accommodation=self.accommodation,
             reference_number='BOOK-005',
             status='pending',
             cost=1800.00,
@@ -628,6 +667,25 @@ class AccommodationActivityAPITests(APITestCase):
         results = response.data.get('results', response.data)
         self.assertTrue(
             any(r['name'] == 'Table Mountain Hike' for r in results))
+        
+    def test_regular_user_cannot_create_accommodation(self):
+        response = self.client.post(
+            '/api/v1/bookings/accommodations/',
+            {},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+
+    def test_regular_user_cannot_create_activity(self):
+        response = self.client.post(
+            '/api/v1/bookings/activities/',
+            {},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 403)
 
     def test_filter_accommodations_by_destination(self):
         response = self.client.get(
