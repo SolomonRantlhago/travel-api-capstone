@@ -98,6 +98,10 @@ class BookingSerializer(serializers.ModelSerializer):
             'activity',
             getattr(self.instance, 'activity', None)
         )
+        if not accommodation and not activity:
+            raise serializers.ValidationError(
+                'A booking must have either an accommodation or an activity.'
+            )
         if accommodation and activity:
             raise serializers.ValidationError(
                 'Booking cannot have both accommodation and activity.'
