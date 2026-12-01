@@ -537,6 +537,28 @@ class AdminUserManagementTests(APITestCase):
 
         self.assertEqual(response.status_code, 401)
 
+    def test_role_admin_cannot_promote_user_to_superuser(self):
+        role_admin = User.objects.create_user(
+            username='roleadmin',
+            email='roleadmin@test.com',
+            password='adminpass123',
+            role='admin',
+            is_staff=False
+        )
+
+        self.client.force_authenticate(user=role_admin)
+
+        response = self.client.patch(
+            self.detail_url,
+            {'is_superuser': True},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.user.refresh_from_db()
+
+        self.assertFalse(self.user.is_superuser)
 
 class PasswordStrengthTests(APITestCase):
     """Weak passwords must be rejected with a 400, never a 500."""

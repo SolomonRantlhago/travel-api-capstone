@@ -130,7 +130,8 @@ class AdminUserSerializer(BaseModelSerializer):
         ]
         read_only_fields = [
             'id',
-            'created_at'
+            'created_at',
+            'is_superuser'
         ]
 
 
