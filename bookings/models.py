@@ -213,12 +213,20 @@ class Booking(models.Model):
         return f"Booking {self.reference_number} - {self.itinerary.title}"
 
     def clean(self):
+        if not self.accommodation and not self.activity:
+            raise ValidationError(
+                'A booking must have either an accommodation or an activity.'
+            )
+    
         if self.accommodation and self.activity:
             raise ValidationError(
                 'Booking cannot have both accommodation and activity.'
             )
+    
         if self.check_in and self.check_out and self.check_out < self.check_in:
-            raise ValidationError('Check-out must be on or after check-in.')
+            raise ValidationError(
+                'Check-out must be on or after check-in.'
+            )
 
     def is_active(self):
         return self.status in [
